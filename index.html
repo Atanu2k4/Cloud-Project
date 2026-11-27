@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Network Topology & Traffic Dashboard</title>
+<script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 20px; background: #f5f6f8; color: #111; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  #status { font-size: 13px; margin-bottom: 12px; }
+  .ok { color: #16a34a; } .bad { color: #dc2626; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .card { background: #fff; border-radius: 8px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  #graph { width: 640px; height: 420px; }
+  .side { flex: 1; min-width: 360px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #e5e7eb; }
+  .up { color: #16a34a; font-weight: 600; } .down { color: #dc2626; font-weight: 600; }
+  .legend span { margin-right: 14px; font-size: 13px; }
+  select { padding: 3px; }
+  #chartbox { margin-top: 16px; height: 300px; }
+</style>
+</head>
+<body>
+<h1>Cloud-Based Network Topology & Traffic Visualization</h1>
+<div id="status">Waiting for data...</div>
+
+<div class="row">
+  <div class="card">
+    <div class="legend">
+      <span>🔵 Host</span><span>🟩 Switch</span><span>🔶 Router</span>
+      <span>Thicker edge = more traffic</span><span>Red dashed = link down</span>
+    </div>
+    <div id="graph"></div>
+  </div>
+
+  <div class="side">
+    <div class="card" style="margin-bottom:16px">
+      <b>Communication path:</b>
+      <select id="src"></select> → <select id="dst"></select>
+      <div id="pathinfo" style="margin-top:8px;font-size:13px"></div>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>Link</th><th>Status</th><th>Throughput</th><th>Packets</th><th>Data</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="chartbox"><canvas id="chart"></canvas></div>
+
+<script>
+const NODE_STYLE = {
+  host:   { shape: 'dot',     color: '#3b82f6', size: 18 },
+  switch: { shape: 'box',     color: '#10b981' },
+  router: { shape: 'diamond', color: '#f59e0b', size: 26 },
+};
+
+const nodes = new vis.DataSet();
+const edges = new vis.DataSet();
+const network = new vis.Network(
+  document.getElementById('graph'),
+  { nodes, edges },
+  { physics: { stabilization: { iterations: 200 } },
+    edges: { smooth: false, font: { size: 11, align: 'top' } } }
+);
+
+const chart = new Chart(document.getElementById('chart'), {
+  type: 'line',
+  data: { labels: [], datasets: [] },
+  options: {
+    animation: false, maintainAspectRatio: false,
+    scales: { y: { beginAtZero: true, title: { display: true, text: 'Mbps' } } },
+    plugins: { title: { display: true, text: 'Throughput per link' } },
+  },
+});
+
+const srcSel = document.getElementById('src');
+const dstSel = document.getElementById('dst');
+let initialized = false;
+
+function fmtBps(b) {
+  if (b >= 1e9) return (b / 1e9).toFixed(2) + ' Gbps';
+  if (b >= 1e6) return (b / 1e6).toFixed(2) + ' Mbps';
+  if (b >= 1e3) return (b / 1e3).toFixed(1) + ' Kbps';
+  return b.toFixed(0) + ' bps';
+}
+
+function findPath(links, src, dst) {
+  if (!src || !dst || src === dst) return null;
+  const adj = {};
+  links.filter(l => l.up).forEach(l => {
+    (adj[l.source] ||= []).push([l.target, l.id]);
+    (adj[l.target] ||= []).push([l.source, l.id]);
+  });
+  const prev = { [src]: null };
+  const queue = [src];
+  while (queue.length) {
+    const u = queue.shift();
+    if (u === dst) break;
+    for (const [v, id] of (adj[u] || [])) {
+      if (!(v in prev)) { prev[v] = [u, id]; queue.push(v); }
+    }
+  }
+  if (!(dst in prev)) return { edges: [], nodes: [] };
+  const edgeIds = [], nodePath = [dst];
+  let cur = dst;
+  while (prev[cur]) {
+    const [u, id] = prev[cur];
+    edgeIds.push(id); nodePath.push(u); cur = u;
+  }
+  return { edges: edgeIds, nodes: nodePath.reverse() };
+}
+
+function fillSelects(s) {
+  const hosts = s.nodes.filter(n => n.type === 'host').map(n => n.id);
+  for (const sel of [srcSel, dstSel]) {
+    if (sel.options.length !== hosts.length) {
+      const old = sel.value;
+      sel.innerHTML = hosts.map(h => `<option>${h}</option>`).join('');
+      if (hosts.includes(old)) sel.value = old;
+    }
+  }
+  if (!initialized && hosts.length > 1) {
+    srcSel.value = hosts[0];
+    dstSel.value = hosts[hosts.length - 1];
+    initialized = true;
+  }
+}
+
+function drawGraph(s) {
+  const path = findPath(s.links, srcSel.value, dstSel.value);
+  const pathEdges = new Set(path ? path.edges : []);
+  const maxBps = Math.max(1, ...s.links.map(l => l.bps));
+
+  nodes.update(s.nodes.map(n => ({ id: n.id, label: n.id, ...NODE_STYLE[n.type] })));
+  edges.update(s.links.map(l => ({
+    id: l.id, from: l.source, to: l.target,
+    width: l.up ? 1 + 9 * (l.bps / maxBps) : 2,
+    color: { color: !l.up ? '#ef4444' : pathEdges.has(l.id) ? '#2563eb'
+                    : l.bps > 0 ? '#16a34a' : '#9ca3af' },
+    dashes: !l.up,
+    label: l.up ? fmtBps(l.bps) : 'DOWN',
+  })));
+
+  const info = document.getElementById('pathinfo');
+  if (!path) info.textContent = '';
+  else if (path.nodes.length === 0) info.innerHTML = '<span class="bad">No path available</span>';
+  else info.innerHTML = 'Path: <b>' + path.nodes.join(' → ') + '</b> (blue edges)';
+}
+
+function drawTable(s) {
+  document.getElementById('tbody').innerHTML = s.links.map(l =>
+    `<tr><td>${l.id}</td>
+         <td class="${l.up ? 'up' : 'down'}">${l.up ? 'UP' : 'DOWN'}</td>
+         <td>${fmtBps(l.bps)}</td><td>${l.packets}</td>
+         <td>${(l.bytes / 1e6).toFixed(2)} MB</td></tr>`).join('');
+}
+
+function drawChart(h) {
+  const ids = [...new Set(h.flatMap(p => Object.keys(p.bps)))];
+  chart.data.labels = h.map(p => new Date(p.t * 1000).toLocaleTimeString());
+  chart.data.datasets = ids.map(id => ({
+    label: id, data: h.map(p => (p.bps[id] || 0) / 1e6),
+    tension: 0.2, pointRadius: 0,
+  }));
+  chart.update('none');
+}
+
+async function refresh() {
+  const status = document.getElementById('status');
+  try {
+    const [s, h] = await Promise.all([
+      fetch('/api/state').then(r => r.json()),
+      fetch('/api/history').then(r => r.json()),
+    ]);
+    if (!s.nodes.length) { status.textContent = 'Waiting for collector data...'; return; }
+    if (s.age > 10) {
+      status.innerHTML = `<span class="bad">Collector offline (last data ${s.age.toFixed(0)}s ago)</span>`;
+    } else {
+      status.innerHTML = `<span class="ok">Live</span> — updated ${s.age.toFixed(1)}s ago`;
+    }
+    fillSelects(s); drawGraph(s); drawTable(s); drawChart(h);
+  } catch (e) {
+    status.innerHTML = '<span class="bad">Cannot reach backend</span>';
+  }
+}
+
+srcSel.addEventListener('change', refresh);
+dstSel.addEventListener('change', refresh);
+setInterval(refresh, 2000);
+refresh();
+</script>
+</body>
+</html>
