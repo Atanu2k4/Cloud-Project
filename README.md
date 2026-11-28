@@ -1,267 +1,464 @@
 # Cloud-Based Network Topology and Traffic Visualization System
 
-## Project Description
+<p align="center">
+  <img src="assets/Cloud.svg" alt="Cloud network illustration" width="440">
+</p>
 
-This project implements a network visualization application that represents
-hosts, switches, routers, and their connections. Ubuntu on VirtualBox and
-Mininet are used to create a small virtual network topology and generate network
-traffic. An Amazon EC2 instance can host the dashboard.
+## 🌟 Project Description
 
-The website displays the network structure, communication paths, link status,
-throughput, packet counts, and traffic history. The project demonstrates:
+Students will create a network visualization application representing hosts,
+switches, routers and their connections. They will use Ubuntu on VirtualBox and
+Mininet to create a small virtual network topology and generate network traffic.
+An Amazon EC2 instance can be used to host the dashboard. The website displays
+the network structure, communication paths and basic traffic statistics,
+demonstrating network virtualization, SDN concepts and cloud networking.
 
-- Network virtualization
-- Software-defined networking (SDN) concepts
-- Cloud networking
-- Software-based traffic monitoring
-- Data visualization in a web dashboard
+The current deployment runs the Mininet topology and collector in an Ubuntu
+VirtualBox VM and hosts the FastAPI dashboard on an Ubuntu EC2 instance. The
+collector sends data through an SSH tunnel; viewers open the dashboard directly
+through the EC2 public address.
 
-## System Architecture
+## ✨ Features
 
-```text
-Ubuntu VirtualBox VM
-       |
-       | Mininet topology
-       v
-topo.py --> /tmp/topology.json
-                 |
-                 v
-collector.py -- reads Linux interface counters
-                 |
-                 | HTTPS or HTTP: POST /api/update
-                 v
-Amazon EC2 or local FastAPI server
-                 |
-                 +-- /api/state
-                 +-- /api/history
-                 +-- Web dashboard
+- Interactive graph of hosts, switches, routers, and links
+- Source/destination selection and communication-path highlighting
+- Link status, throughput, packet totals, and data volume
+- Recent per-link throughput history
+- API-key protection for collector updates
+- Collector freshness status in the dashboard
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart TD
+  %% Subgraph Container
+  subgraph VM["Ubuntu VM in VirtualBox"]
+    P["ping / iperf3 traffic"]
+    T["topo.py / Mininet"]
+    J["/tmp/topology.json"]
+    S["OVS interface counters"]
+    C["collector.py<br/>samples every 2 seconds"]
+    F["SSH local forward<br/>VM:18000 to EC2:5000"]
+
+    T -->|"writes"| J
+    P --> S
+    S --> C
+    J --> C
+    C -->|"HTTP POST to 127.0.0.1:18000"| F
+  end
+
+  %% External Cloud & Presentation Nodes
+  F -->|"SSH over TCP 22"| API["EC2 FastAPI dashboard<br/>Uvicorn on port 5000"]
+  API -->|"dashboard, /api/state, /api/history"| B["Public browser / teacher<br/>HTTP to EC2 public IP:5000"]
+
+  %% Styling Definitions (Light backgrounds with pure black text)
+  style VM fill:#F4F6F9,stroke:#4A6984,stroke-width:2px,color:#000000
+
+  style P fill:#FFF9C4,stroke:#FBC02D,stroke-width:1.5px,color:#000000
+  style T fill:#E1F5FE,stroke:#0288D1,stroke-width:1.5px,color:#000000
+  style J fill:#ECEFF1,stroke:#78909C,stroke-width:1.5px,color:#000000
+  style S fill:#E8F8F5,stroke:#26A69A,stroke-width:1.5px,color:#000000
+  style C fill:#E8F5E9,stroke:#43A047,stroke-width:1.5px,color:#000000
+  style F fill:#F3E5F5,stroke:#8E24AA,stroke-width:1.5px,color:#000000
+  style API fill:#FFE0B2,stroke:#FB8C00,stroke-width:2px,color:#000000
+  style B fill:#E0F7FA,stroke:#00ACC1,stroke-width:1.5px,color:#000000
 ```
 
-### Components
+The collector tunnel and public dashboard access are separate paths:
 
-- `topo.py` creates the Mininet topology and exports it to
-  `/tmp/topology.json`.
-- `collector.py` reads interface traffic counters from
-  `/sys/class/net`, calculates throughput, and sends topology updates to the
-  FastAPI server.
-- `main.py` authenticates collector updates and maintains the current topology
-  and recent traffic history in memory.
-- `index.html` provides the browser dashboard using vis-network and Chart.js.
+- **Collector path:** VM `127.0.0.1:18000` is forwarded over SSH to EC2
+  `127.0.0.1:5000`. The tunnel is needed while the collector is running.
+- **Viewer path:** a browser opens `http://<EC2_PUBLIC_IP>:5000/` directly.
+  The tunnel is not the public website URL.
 
-## Network Topology
+## 🕸️ Mininet Topology
 
-The virtual network contains:
+The topology has seven nodes and six links. The Linux router `r1` connects two
+subnets; each subnet has one Open vSwitch switch and two hosts.
 
-- `r1`: Linux router with IP forwarding enabled
-- `s1` and `s2`: Open vSwitch switches
-- `h1` and `h2`: Hosts on `10.0.1.0/24`
-- `h3` and `h4`: Hosts on `10.0.2.0/24`
-- iperf3 servers on `h3` and `h4`
-
-```text
-h1 --- s1 --- r1 --- s2 --- h3
-h2 ---/       |       \--- h4
+```mermaid
+flowchart LR
+  h1 --- s1
+  h2 --- s1
+  s1 --- r1
+  r1 --- s2
+  s2 --- h3
+  s2 --- h4
 ```
 
-The router connects the two subnets, while the switches and hosts provide
-paths for testing connectivity and generating traffic.
+| Nodes | Addressing | Role |
+| --- | --- | --- |
+| `h1`, `h2` | `10.0.1.100/24`, `10.0.1.101/24` | Hosts on `10.0.1.0/24` |
+| `r1` | `10.0.1.1/24`, `10.0.2.1/24` | Linux router with IPv4 forwarding |
+| `h3`, `h4` | `10.0.2.100/24`, `10.0.2.101/24` | Hosts on `10.0.2.0/24` |
+| `s1`, `s2` | Open vSwitch | Connect hosts to the router |
 
-## Features
+`topo.py` uses Mininet's `OVSController`. Ryu is not integrated into this
+implementation and is not required for the demonstrated topology. The topology
+starts iperf3 servers on `h3` and `h4`.
 
-- Interactive network topology graph
-- Host, switch, and router node types
-- Link status and throughput visualization
-- Communication-path selection and route highlighting
-- Per-link packet, byte, and throughput statistics
-- Approximately five minutes of traffic history
-- API-key authentication for collector updates
-- Live dashboard status and collector connectivity detection
+## 📂 Project Files
 
-## Requirements
+| File | Purpose |
+| --- | --- |
+| `topo.py` | Creates the Mininet topology and writes `/tmp/topology.json`. |
+| `collector.py` | Reads switch-side interface counters, calculates throughput, and sends updates. |
+| `main.py` | FastAPI application for collector updates and dashboard APIs. |
+| `static/index.html` | Browser dashboard using vis-network and Chart.js. |
+| `assets/Cloud.svg` | Cloud illustration displayed near the project title. |
+| `assets/screenshots/` | AWS console, dashboard, and Ubuntu VM deployment screenshots. |
+| `UBUNTU_VERIFICATION.md` | Detailed terminal-by-terminal Ubuntu, EC2, API-key, tunnel, and troubleshooting guide. |
 
-### Virtual Network VM
+## 🧰 Requirements
 
-- Ubuntu
-- VirtualBox
+### 🖥️ Ubuntu VM
+
+- Ubuntu Server running in Oracle VirtualBox
 - Python 3
-- Mininet
-- Open vSwitch
+- Mininet and Open vSwitch
 - iperf3
-- Python `requests` package
-- Root access
+- OpenSSH client and the EC2 private key
+- Python `requests` package for the collector
 
-### Dashboard Server
-
-- Python 3
-- FastAPI
-- Uvicorn
-- Python `requests`
-
-Install the Python packages:
-
-```bash
-python3 -m pip install fastapi uvicorn requests
-```
-
-Install Mininet and iperf3 on Ubuntu:
+Install the VM packages:
 
 ```bash
 sudo apt update
-sudo apt install mininet openvswitch-switch iperf3
+sudo apt install -y mininet openvswitch-switch iperf3 python3-requests openssh-client
 ```
 
-Package names may vary by Ubuntu release.
+### ☁️ Amazon EC2 Dashboard
 
-## Configuration
+- Ubuntu EC2 instance
+- Python 3, FastAPI, and Uvicorn
+- The project server files under `/home/ubuntu/app`
+- A `dashboard` systemd service running Uvicorn on `0.0.0.0:5000`
 
-Set the same API key for the server and collector. Both `API_KEY` and
-`SERVER_URL` are required by the collector; the server also requires
-`API_KEY`. Use a strong random key and never commit it to source control.
+The deployed service must have the `API_KEY` environment variable set. The API
+fails to start if this variable is missing. Install FastAPI and Uvicorn in the
+same Python environment used by the service.
 
-```bash
-export API_KEY="replace-with-a-long-random-value"
-```
+## 🔒 EC2 Network and Security Setup
 
-Configure the collector's server address (use the actual dashboard host and
-port; do not use `localhost` when the dashboard is on EC2):
+In the inbound rules of the security group attached to the EC2 instance, allow:
 
-```bash
-export SERVER_URL="http://localhost:8000"
-```
-
-For an EC2 deployment, use the instance's public IP or DNS name:
-
-```bash
-export SERVER_URL="http://<EC2-PUBLIC-DNS>:8000"
-```
-
-| Variable | Default | Used by |
+| Purpose | Protocol / port | Source |
 | --- | --- | --- |
-| `API_KEY` | Required | Server and collector |
-| `SERVER_URL` | Required | Collector |
+| SSH tunnel from the VM | TCP `22` | The VM's current public egress IP with `/32` |
+| Public dashboard | TCP `5000` | Intended viewers; use `0.0.0.0/0` only for a temporary public demo |
 
-## Running Locally
+Find the VM's current public egress IP from the VM:
 
-1. Start the FastAPI server:
+```bash
+curl -4 https://checkip.amazonaws.com
+```
+
+Use the returned address followed by `/32` for the SSH rule. Do not expose SSH
+to `0.0.0.0/0`. Port `5000` serves the dashboard over HTTP; restrict or remove
+the public rule after the demonstration. For a sustained deployment, use HTTPS
+through a reverse proxy and a domain name.
+
+### 📷 AWS Console Screenshots
+
+The screenshots show the EC2 instance state, its public network details, and
+the security-group update.
+
+![AWS EC2 instance running with status checks](assets/screenshots/aws-ec2-running.png)
+
+*Figure: EC2 instance running with all status checks passed.*
+
+![AWS EC2 instance details](assets/screenshots/aws-ec2-instance-details.png)
+
+*Figure: EC2 instance details and public address used for the demonstration.*
+
+![AWS security-group update](assets/screenshots/aws-security-group.png)
+
+*Figure: AWS console confirmation that the project's inbound security-group
+rules were modified.*
+
+## 🔑 Configure the API Key
+
+The server and collector must use the same private key. The collector sends it
+in the `x-api-key` header for `POST /api/update`. Never commit the key, put it
+in the source code, or paste it into this README.
+
+1. Generate a key in an Ubuntu VM terminal:
 
    ```bash
-   uvicorn main:app --host 0.0.0.0 --port 8000
+   openssl rand -hex 32
    ```
 
-2. Open `http://localhost:8000` in a browser.
+   Keep the generated value private. This command only creates the key; it does
+   not configure either service.
 
-3. Start the Mininet topology on the Ubuntu VM:
+2. Connect to EC2 from the VM and edit the existing service override:
 
    ```bash
-   sudo python3 topo.py
+   EC2_PUBLIC_IP="replace-with-current-EC2-public-IP"
+   ssh -i ~/netviz-vm/cloud-key.pem "ubuntu@${EC2_PUBLIC_IP}"
    ```
 
-4. Start the collector in a separate terminal on the Ubuntu VM:
+   After the SSH connection opens, run this command **at the EC2 prompt**:
 
    ```bash
-   python3 collector.py
+   sudo systemctl edit dashboard
    ```
 
-The collector reads topology and interface data every two seconds and posts it
-to the dashboard server.
+   Add the following under `[Service]`, replacing the placeholder with the
+   generated key:
 
-## Generating Network Traffic
+   ```ini
+   [Service]
+   Environment="API_KEY=REPLACE_WITH_THE_GENERATED_KEY"
+   ```
 
-Mininet prints an interactive CLI after the topology starts. Generate traffic
-from that CLI:
+   If an `API_KEY` entry already exists, replace its value rather than adding a
+   second entry. Save and exit, then reload and restart the service:
+
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl restart dashboard
+   sudo systemctl status dashboard --no-pager
+   ```
+
+   Confirm the service is `active (running)`. Do not share output that exposes
+   the key.
+
+   ![API-key generation and EC2 SSH session, with the key redacted](assets/screenshots/ubuntu/01-api-key-and-ec2-login.png)
+
+   *Figure: Generate the API key and configure the EC2 dashboard service. The
+   key value is redacted in this project copy.*
+
+3. When starting the collector below, paste this same key at its hidden prompt.
+   If the key changes, update the EC2 service and restart the collector with
+   the new value.
+
+## 🚀 Run the EC2 Demonstration
+
+The commands below assume the VM project directory is `~/netviz-vm` and the
+EC2 login user is `ubuntu`. Replace `<EC2_PUBLIC_IP>` with the instance's
+current public IPv4 address.
+
+### 🖥️ Terminal 1: Start Mininet
+
+In the first Ubuntu VM terminal:
+
+```bash
+cd ~/netviz-vm
+sudo mn -c
+sudo python3 topo.py
+```
+
+Wait for the `mininet>` prompt and leave this terminal open. The topology
+exports nodes, links, and interface names to `/tmp/topology.json`. Do not run
+`ryu-manager`; this topology uses `OVSController`.
+
+![Mininet topology startup and successful host connectivity test](assets/screenshots/ubuntu/02-mininet-topology.png)
+
+*Figure: Start the Mininet topology and confirm connectivity between hosts.*
+
+### 🔐 Terminal 2: Start the SSH Tunnel
+
+In a second Ubuntu VM terminal, run:
+
+```bash
+EC2_PUBLIC_IP="replace-with-current-EC2-public-IP"
+ssh -i ~/netviz-vm/cloud-key.pem -N \
+  -o ExitOnForwardFailure=yes \
+  -o ServerAliveInterval=30 \
+  -L 18000:127.0.0.1:5000 \
+  "ubuntu@${EC2_PUBLIC_IP}"
+```
+
+Leave the command running. It is normally quiet after it connects. This
+forwards VM port `18000` to EC2's local port `5000`; it does not make the
+dashboard public by itself.
+
+![SSH port-forwarding command from the Ubuntu VM to EC2](assets/screenshots/ubuntu/03-ssh-tunnel.png)
+
+*Figure: Keep the SSH port-forward command running in its own terminal.*
+
+### 📡 Terminal 3: Verify the Tunnel and Start the Collector
+
+From a third Ubuntu VM terminal, verify the dashboard through the tunnel:
+
+```bash
+curl -i http://127.0.0.1:18000/
+curl -i http://127.0.0.1:18000/api/state
+```
+
+Both should return `200 OK`. Before the collector starts, the state may have
+empty node and link arrays.
+
+![HTTP response from the dashboard through the local SSH tunnel](assets/screenshots/ubuntu/04-dashboard-http-response.png)
+
+*Figure: Check the dashboard page and API through the VM's forwarded port.*
+
+Start the collector with the same API key configured on EC2:
+
+```bash
+cd ~/netviz-vm
+read -rsp "Paste the EC2 API key: " API_KEY; echo
+SERVER_URL="http://127.0.0.1:18000" API_KEY="$API_KEY" python3 collector.py
+```
+
+Expected startup message:
+
+```text
+Collector sending to http://127.0.0.1:18000
+```
+
+![Dashboard response and collector launch command in the Ubuntu terminal](assets/screenshots/ubuntu/05-collector-command.png)
+
+*Figure: The collector command uses the local tunnel URL and reads the API key
+without echoing it.*
+
+![Dashboard script displayed in the Ubuntu terminal](assets/screenshots/ubuntu/06-dashboard-script-terminal.png)
+
+*Figure: Dashboard page script returned during the tunnel check.*
+
+![Collector startup message showing the local tunnel endpoint](assets/screenshots/ubuntu/07-collector-running.png)
+
+*Figure: Confirm that the collector is sending data to the local forwarded
+endpoint.*
+
+Leave the collector running. Do not use `sudo -E`; the collector does not need
+root, and `sudo` may discard the environment variables.
+
+### 📈 Verify the Live Dashboard
+
+The EC2 dashboard service should be active and listening on port `5000`. From
+an EC2 SSH session, check:
+
+```bash
+sudo systemctl status dashboard --no-pager
+sudo ss -lntp | grep ':5000'
+curl -i http://127.0.0.1:5000/api/state
+```
+
+![SSH session showing the dashboard systemd service active on EC2](assets/screenshots/ubuntu/08-ec2-service-status.png)
+
+*Figure: Confirm the dashboard service is active and listening on port `5000`.*
+
+From the Ubuntu VM, check that the collector is sending current data:
+
+```bash
+curl -s http://127.0.0.1:18000/api/state
+```
+
+The response should include seven nodes, six links, and a recent `age` value.
+A `bps` value of zero is normal when the network is idle.
+
+![EC2 port 5000 listener and API state response](assets/screenshots/ubuntu/09-ec2-api-checks.png)
+
+*Figure: Verify the EC2 listener and confirm the API returns the topology state.*
+
+Open the public dashboard from a browser outside the VM network, such as a
+phone using mobile data:
+
+```text
+http://<EC2_PUBLIC_IP>:5000/
+```
+
+Use the current EC2 public IPv4 address; it can change when the instance is
+stopped and restarted. Testing the public address from EC2 itself may fail due
+to public-IP loopback behavior, so verify public access from an external
+device.
+
+To follow service and request logs from an EC2 SSH session:
+
+```bash
+sudo journalctl -u dashboard -f
+```
+
+![Dashboard logs showing successful API requests and browser access](assets/screenshots/ubuntu/10-dashboard-request-logs.png)
+
+*Figure: Review successful collector and browser requests in the dashboard logs.*
+
+### 📱 Dashboard Screenshots
+
+The screenshots show the dashboard running live inside the virtual environment as well as accessed remotely outside the VM network from a mobile browser over cellular data.
+
+![Live dashboard inside the Ubuntu VirtualBox VM](assets/screenshots/dashboard-inside-vm.png)
+
+*Figure: VirtualBox Ubuntu VM displaying the live dashboard through the local
+SSH-forwarded address.*
+
+![Live network dashboard in the browser](assets/screenshots/dashboard-browser-view.png)
+
+*Figure: Browser view of the live topology, communication path, link statistics,
+and traffic history through the VM's local forwarded address.*
+
+<p align="center">
+  <img src="assets/screenshots/dashboard-outside-vm-from-mobile.png" alt="Live dashboard accessed outside VM from mobile browser" width="360"/>
+</p>
+
+*Figure: Out-of-band verification confirming public web dashboard accessibility from a mobile device connected via cellular data (`http://16.178.234.216:5000/`).*
+
+## 📊 Generate Test Traffic
+
+At the `mininet>` prompt in Terminal 1:
 
 ```text
 mininet> pingall
-mininet> h1 iperf3 -c h3
-mininet> h2 iperf3 -c h4
-mininet> h1 iperf3 -u -c h3 -b 20M
+mininet> h1 iperf3 -c h3 -t 20
+mininet> h2 iperf3 -c h4 -t 20
 ```
 
-The iperf3 servers on `h3` and `h4` start automatically. Enter `exit` or press
-`Ctrl-D` to stop the topology.
+`pingall` checks connectivity between hosts. The iperf3 commands generate
+traffic across the network; observe the link throughput and history chart in
+the dashboard while the tests run.
 
-## Amazon EC2 Deployment
+## 🔌 API Endpoints
 
-1. Create an Ubuntu EC2 instance.
-2. Configure the instance security group to allow:
-   - TCP port `8000` for the dashboard, or
-   - HTTP/HTTPS ports `80` or `443` when using a reverse proxy.
-3. Install Python, FastAPI, and Uvicorn on the instance.
-4. Copy the project files to the instance.
-5. Set a strong `API_KEY`.
-6. Start the server:
+| Method and path | Description |
+| --- | --- |
+| `GET /` | Serves the dashboard. |
+| `POST /api/update` | Accepts a topology and traffic snapshot; requires `x-api-key`. |
+| `GET /api/state` | Returns current nodes, links, and the age of the latest update. |
+| `GET /api/history` | Returns up to 150 recent throughput samples (about five minutes at a two-second interval). |
 
-   ```bash
-   export API_KEY="replace-with-a-long-random-value"
-   uvicorn main:app --host 0.0.0.0 --port 8000
-   ```
+The collector posts a JSON payload containing `timestamp`, `nodes`, and
+`links`. Each link reports its status, throughput in bits per second, packet
+count, and byte count.
 
-7. In the VirtualBox VM, set `SERVER_URL` to the EC2 public DNS or IP address.
-8. Start `topo.py` and `collector.py` in the VM.
-9. Open the EC2 dashboard URL in a browser.
+## 🛠️ Troubleshooting
 
-Restrict dashboard and API access to trusted networks where possible. Use an
-HTTPS reverse proxy and firewall rules before exposing the service publicly.
+| Symptom | Check |
+| --- | --- |
+| `curl` cannot connect to `127.0.0.1:18000` | Start the SSH tunnel in Terminal 2 and leave it running. Run `curl` from the VM, not an EC2 shell. |
+| SSH says `Connection refused` | Verify EC2 is running, its security group permits SSH/TCP 22 from the VM egress IP, and the EC2 SSH service is active. |
+| SSH says `Permission denied (publickey)` | Confirm the command is run from the VM and `~/netviz-vm/cloud-key.pem` is the correct private key. |
+| Collector receives `401 Unauthorized` | The EC2 service and collector have different API keys, or the service was not restarted after its key changed. |
+| Dashboard says it is waiting for data | Confirm Mininet created `/tmp/topology.json`, the collector is running, and the tunnel is connected. |
+| Throughput stays at zero | Idle traffic can produce zero throughput; run `pingall` or an iperf3 test. |
+| Public dashboard does not load | Confirm the EC2 service listens on `0.0.0.0:5000` and the attached security group allows inbound TCP `5000` from the viewer. |
 
-## API
+For the full terminal-by-terminal checklist, API-key instructions, and recovery
+steps, see [UBUNTU_VERIFICATION.md](UBUNTU_VERIFICATION.md).
 
-### `POST /api/update`
+## 🧹 Shutdown
 
-Accepts a topology snapshot from `collector.py`.
+1. Press `Ctrl+C` in the collector terminal.
+2. At the `mininet>` prompt, enter `exit`.
+3. Press `Ctrl+C` in the SSH tunnel terminal.
+4. Keep the EC2 dashboard running only if it is still needed. From EC2, stop
+   it with `sudo systemctl stop dashboard`.
+5. Restrict or remove the public TCP `5000` security-group rule when the public
+   demonstration is over.
 
-```text
-Header: x-api-key: <API_KEY>
-```
+## 🙏 Acknowledgements
 
-Example payload:
+We sincerely thank our project guide, **Prof. Anusuya Bera (Department of
+CSE)**, for valuable guidance and support. Our team members collectively
+contributed to the design, implementation, testing, deployment, and
+documentation of the system:
 
-```json
-{
-  "timestamp": 1730000000,
-  "nodes": [
-    {"id": "h1", "type": "host"}
-  ],
-  "links": [
-    {
-      "id": "s1-h1",
-      "source": "h1",
-      "target": "s1",
-      "up": true,
-      "bps": 125000,
-      "packets": 100,
-      "bytes": 50000
-    }
-  ]
-}
-```
+- Aninda Debta
+- Atanu Saha
+- Babin Bid
+- Sahnik Biswas
+- Shreyas Saha
 
-### `GET /api/state`
 
-Returns the latest topology and the age of the latest collector update.
-
-```json
-{
-  "nodes": [],
-  "links": [],
-  "age": null
-}
-```
-
-### `GET /api/history`
-
-Returns up to 150 throughput samples recorded by the server.
-
-## Troubleshooting
-
-- **Waiting for collector data:** Confirm that `topo.py` wrote
-  `/tmp/topology.json` and start `collector.py`.
-- **`Send failed`:** Check `SERVER_URL`, EC2 security groups, and network
-  connectivity.
-- **Server replies `401`:** Set the same `API_KEY` on the server and collector.
-- **No traffic displayed:** Generate traffic using `ping` or iperf3.
-- **Topology cannot start:** Run `topo.py` with `sudo` and verify that
-  Mininet and Open vSwitch are installed.
-- **Dashboard cannot load on EC2:** Open the required port in the EC2 security
-  group and confirm that Uvicorn is listening on `0.0.0.0`.
-- **Static page error:** `main.py` serves `static/index.html`; place
-  `index.html` in the project's `static` directory or update the file path.
+Thank you for reading about our project. 👋
