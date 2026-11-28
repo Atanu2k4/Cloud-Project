@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=173B57,236B8E,5B90B8&height=120&section=header" width="100%" alt="Header Wave Animation"/>
+<img src="assets/Cloud.svg" alt="Cloud network illustration" width="280"/>
 
 <br/>
 
@@ -11,10 +11,6 @@
 <p align="center">
   <em>Mininet Virtual Networking • Telemetry Pipeline • EC2 Live Dashboard</em>
 </p>
-
-<br/>
-
-<img src="assets/Cloud.svg" alt="Cloud network illustration" width="280"/>
 
 <br/>
 
