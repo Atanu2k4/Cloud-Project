@@ -5,7 +5,9 @@ from collections import deque
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 
-API_KEY = os.environ.get("API_KEY", "changeme")
+API_KEY = os.environ.get("API_KEY")
+if not API_KEY:
+    raise RuntimeError("API_KEY environment variable must be set")
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 app = FastAPI(title="Network Visualizer")

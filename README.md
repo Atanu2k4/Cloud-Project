@@ -114,14 +114,16 @@ Package names may vary by Ubuntu release.
 
 ## Configuration
 
-Set the same API key for the server and collector. Never use the default value
-for a public deployment.
+Set the same API key for the server and collector. Both `API_KEY` and
+`SERVER_URL` are required by the collector; the server also requires
+`API_KEY`. Use a strong random key and never commit it to source control.
 
 ```bash
 export API_KEY="replace-with-a-long-random-value"
 ```
 
-Configure the collector's server address:
+Configure the collector's server address (use the actual dashboard host and
+port; do not use `localhost` when the dashboard is on EC2):
 
 ```bash
 export SERVER_URL="http://localhost:8000"
@@ -135,8 +137,8 @@ export SERVER_URL="http://<EC2-PUBLIC-DNS>:8000"
 
 | Variable | Default | Used by |
 | --- | --- | --- |
-| `API_KEY` | `changeme` | Server and collector |
-| `SERVER_URL` | `http://localhost:8000` | Collector |
+| `API_KEY` | Required | Server and collector |
+| `SERVER_URL` | Required | Collector |
 
 ## Running Locally
 

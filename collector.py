@@ -4,8 +4,13 @@ import os
 import time
 import requests
 
-SERVER_URL = os.environ.get("SERVER_URL", "http://localhost:8000")
-API_KEY = os.environ.get("API_KEY", "changeme")
+SERVER_URL = os.environ.get("SERVER_URL")
+API_KEY = os.environ.get("API_KEY")
+if not SERVER_URL:
+    raise RuntimeError("SERVER_URL environment variable must be set")
+if not API_KEY:
+    raise RuntimeError("API_KEY environment variable must be set")
+SERVER_URL = SERVER_URL.rstrip("/")
 TOPO_FILE = "/tmp/topology.json"
 INTERVAL = 2  # seconds
 
