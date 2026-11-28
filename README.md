@@ -106,10 +106,10 @@ starts iperf3 servers on `h3` and `h4`.
 | `topo.py` | Creates the Mininet topology and writes `/tmp/topology.json`. |
 | `collector.py` | Reads switch-side interface counters, calculates throughput, and sends updates. |
 | `main.py` | FastAPI application for collector updates and dashboard APIs. |
-| `static/index.html` | Browser dashboard using vis-network and Chart.js. |
+| `index.html` | Browser dashboard using vis-network and Chart.js. |
 | `assets/Cloud.svg` | Cloud illustration displayed near the project title. |
 | `assets/screenshots/` | AWS console, dashboard, and Ubuntu VM deployment screenshots. |
-| `UBUNTU_VERIFICATION.md` | Detailed terminal-by-terminal Ubuntu, EC2, API-key, tunnel, and troubleshooting guide. |
+| `Cloud_Project_13_Report_Complete.pdf` | Comprehensive final project documentation and verification report. |
 
 ## 🧰 Requirements
 
@@ -434,8 +434,7 @@ count, and byte count.
 | Throughput stays at zero | Idle traffic can produce zero throughput; run `pingall` or an iperf3 test. |
 | Public dashboard does not load | Confirm the EC2 service listens on `0.0.0.0:5000` and the attached security group allows inbound TCP `5000` from the viewer. |
 
-For the full terminal-by-terminal checklist, API-key instructions, and recovery
-steps, see [UBUNTU_VERIFICATION.md](UBUNTU_VERIFICATION.md).
+For detailed implementation and verification evidence, refer to [Cloud_Project_13_Report_Complete.pdf](Cloud_Project_13_Report_Complete.pdf).
 
 ## 🧹 Shutdown
 
