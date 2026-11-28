@@ -446,6 +446,11 @@ For detailed implementation and verification evidence, refer to [Cloud_Project_1
 5. Restrict or remove the public TCP `5000` security-group rule when the public
    demonstration is over.
 
+
+## 📄 License
+
+This project is open-source and available under the terms of the [MIT License](LICENSE).
+
 ## 🙏 Acknowledgements
 
 We sincerely thank our project guide, **Prof. Anusuya Bera (Department of
