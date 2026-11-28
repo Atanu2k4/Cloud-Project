@@ -1,6 +1,18 @@
-# Cloud-Based Network Topology and Traffic Visualization System
+<div align="center">
 
-![Cloud network illustration](assets/Cloud.svg)
+# ☁️🌐 Cloud-Based Network Topology & Traffic Visualization System 🚀📊
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=173B57,236B8E,5B90B8&height=120&section=header" width="100%" alt="Header Wave Animation"/>
+
+<br/>
+
+<img src="assets/Cloud.svg" alt="Cloud network illustration" width="180"/>
+
+<br/>
+
+</div>
+
+---
 
 ## 🌟 Project Description
 
@@ -463,4 +475,12 @@ documentation of the system:
 - Sahnik Biswas
 - Shreyas Saha
 
-Thank you for reading about our project. 👋
+<div align="center">
+
+<br/>
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=5B90B8,236B8E,173B57&height=100&section=footer" width="100%" alt="Footer Wave Animation"/>
+
+**Thank you for exploring our cloud networking project!** 👋✨
+
+</div>
