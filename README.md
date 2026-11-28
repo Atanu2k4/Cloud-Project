@@ -2,13 +2,11 @@
 
 <div align="center">
 
-# ☁️🌐 Cloud-Based Network Topology & Traffic Visualization System 🚀📊
-
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=173B57,236B8E,5B90B8&height=120&section=header" width="100%" alt="Header Wave Animation"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=173B57,236B8E,5B90B8&height=180&section=header&text=%E2%98%81%EF%B8%8F%20Cloud-Based%20Network%20Topology%20%26%20Traffic%20Visualization%20%F0%9F%9A%80&fontSize=26&fontAlignY=36&desc=Mininet%20Virtual%20Networking%20%E2%80%A2%20Telemetry%20Pipeline%20%E2%80%A2%20EC2%20Live%20Dashboard&descSize=14&descAlignY=58&descAlign=50" width="100%" alt="Header Wave Banner"/>
 
 <br/>
 
-<img src="assets/Cloud.svg" alt="Cloud network illustration" width="180"/>
+<img src="assets/Cloud.svg" alt="Cloud network illustration" width="280"/>
 
 <br/>
 
