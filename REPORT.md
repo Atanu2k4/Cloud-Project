@@ -14,11 +14,10 @@ The application and data pipeline were previously demonstrated:
 - The dashboard API returned seven nodes and six links, with a recent update
   age. Traffic generation with iperf3 updated the displayed statistics.
 
-**Current follow-up:** EC2 was shown as running with public IPv4
-`16.178.234.216`, but a later SSH attempt to port `22` was refused. The SSH
-tunnel and collector cannot run until SSH access is restored. Public access
-must also be tested from outside the VM's network before claiming that the
-dashboard is globally reachable.
+**Current status:** the EC2 dashboard and SSH tunnel are running, the collector
+is sending live updates, and the public URL was opened successfully from a
+mobile device using mobile data. This verifies that the dashboard is reachable
+outside the VM's network.
 
 ## 1. Project Overview
 
@@ -340,10 +339,9 @@ Verify it from a device outside the VM's network, such as a phone using mobile
 data. Testing the EC2 public IP from EC2 itself may time out and does not prove
 the public URL is unavailable.
 
-**Presentation status check:** earlier tests confirmed the dashboard through
-the SSH tunnel, but direct public access timed out. Do not claim global
-accessibility until the public URL loads from an external device and displays
-the dashboard.
+**Presentation status:** the public URL was verified from a mobile device on
+mobile data and displayed the live dashboard. The tunnel remains the collector
+path; viewers use the public EC2 URL directly.
 
 ## 6. Evidence to Capture
 
@@ -368,7 +366,8 @@ Observed verification results:
 - The tunnel returned `200 OK` for the dashboard and state API.
 - The API returned seven nodes and six links with a recent update age.
 - Traffic generation with iperf3 produced live dashboard updates.
-- Direct public access still requires successful external verification.
+- Direct public access was verified from mobile data, with live dashboard data
+  visible.
 
 Known limitations to mention:
 
