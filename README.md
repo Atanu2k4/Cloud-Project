@@ -12,14 +12,14 @@
   <em>Mininet Virtual Networking • Telemetry Pipeline • EC2 Live Dashboard</em>
 </p>
 
-<br/>
-
 </div>
 
 ---
 
 > [!NOTE]
 > **Academic Evaluation Notice:** This project was developed, deployed, and submitted in partial fulfilment of the requirements for the **Cloud Computing Laboratory (CSE12045)** course evaluation under the Department of Computer Science & Engineering, ADAMAS University, Kolkata.
+
+---
 
 ## 🌟 Project Description
 
