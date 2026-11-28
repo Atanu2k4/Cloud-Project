@@ -1,3 +1,5 @@
+<!-- markdownlint-disable -->
+
 <div align="center">
 
 # ☁️🌐 Cloud-Based Network Topology & Traffic Visualization System 🚀📊
