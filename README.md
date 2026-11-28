@@ -349,8 +349,15 @@ root, and `sudo` may discard the environment variables.
 
 ### 📈 Verify the Live Dashboard
 
-The EC2 dashboard service should be active and listening on port `5000`. From
-an EC2 SSH session, check:
+The dashboard service runs on EC2, not in the Ubuntu VM. If your prompt still
+shows `vboxuser@ubuntu-server`, connect to EC2 from the VM first:
+
+```bash
+EC2_PUBLIC_IP="replace-with-current-EC2-public-IP"
+ssh -i ~/netviz-vm/cloud-key.pem "ubuntu@${EC2_PUBLIC_IP}"
+```
+
+Run the following checks only after the prompt changes to `ubuntu@...`:
 
 ```bash
 sudo systemctl status dashboard --no-pager
@@ -362,7 +369,10 @@ curl -i http://127.0.0.1:5000/api/state
 
 *Figure: Confirm the dashboard service is active and listening on port `5000`.*
 
-From the Ubuntu VM, check that the collector is sending current data:
+Port `5000` is on EC2. On the Ubuntu VM, do not run
+`systemctl status dashboard` or check `127.0.0.1:5000`; use the SSH tunnel's
+local port `18000` instead. From the VM, check that the collector is sending
+current data:
 
 ```bash
 curl -s http://127.0.0.1:18000/api/state
