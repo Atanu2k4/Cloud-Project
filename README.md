@@ -28,6 +28,7 @@ through the EC2 public address.
 ## 🏗️ Architecture
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'lineColor': '#1A365D'}}}%%
 flowchart TD
   %% Subgraph Container
   subgraph VM["Ubuntu VM in VirtualBox"]
@@ -60,6 +61,9 @@ flowchart TD
   style F fill:#F3E5F5,stroke:#8E24AA,stroke-width:1.5px,color:#000000
   style API fill:#FFE0B2,stroke:#FB8C00,stroke-width:2px,color:#000000
   style B fill:#E0F7FA,stroke:#00ACC1,stroke-width:1.5px,color:#000000
+
+  %% High-contrast bold arrows across light and dark themes
+  linkStyle default stroke:#1A365D,stroke-width:2.5px
 ```
 
 The collector tunnel and public dashboard access are separate paths:
