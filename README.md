@@ -1,14 +1,13 @@
 <!-- markdownlint-disable -->
-
-# ☁️ Cloud-Based Network Topology & Traffic Visualization System 🚀
-
 <div align="center">
+
+# ☁️ <b><i> Cloud-Based Network Topology... </i></b>
 
 <img src="assets/Cloud.svg" alt="Cloud network illustration" width="280"/>
 
 <br/>
 
-# ☁️ Cloud-Based Network Topology & Traffic Visualization System 🚀
+# <b><i> ...Traffic Visualization System </i></b> 🚀
 
 <p align="center">
   <em>Mininet Virtual Networking • Telemetry Pipeline • EC2 Live Dashboard</em>
