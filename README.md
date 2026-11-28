@@ -1,8 +1,6 @@
 # Cloud-Based Network Topology and Traffic Visualization System
 
-<p align="center">
-  <img src="assets/Cloud.svg" alt="Cloud network illustration" width="440">
-</p>
+![Cloud network illustration](assets/Cloud.svg)
 
 ## 🌟 Project Description
 
@@ -389,9 +387,7 @@ SSH-forwarded address.*
 *Figure: Browser view of the live topology, communication path, link statistics,
 and traffic history through the VM's local forwarded address.*
 
-<p align="center">
-  <img src="assets/screenshots/dashboard-outside-vm-from-mobile.png" alt="Live dashboard accessed outside VM from mobile browser" width="360"/>
-</p>
+![Live dashboard accessed outside VM from mobile browser](assets/screenshots/dashboard-outside-vm-from-mobile.png)
 
 *Figure: Out-of-band verification confirming public web dashboard accessibility from a mobile device connected via cellular data (`http://16.178.234.216:5000/`).*
 
@@ -459,6 +455,5 @@ documentation of the system:
 - Babin Bid
 - Sahnik Biswas
 - Shreyas Saha
-
 
 Thank you for reading about our project. 👋
